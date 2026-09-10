@@ -20,6 +20,7 @@ It is not affiliated with, endorsed by, or sponsored by Mistral AI.
 * Text generation with Mistral models
 * Image generation with Mistral Medium (`mistral-medium-image-generation`)
 * Text-to-speech with Mistral Voxtral TTS models, including voice cloning from a reference recording
+* Text embeddings with mistral-embed and codestral-embed (requires PHP AI Client 1.4.0 or newer)
 * Function calling support (for compatible models)
 * Vision input support (for compatible models)
 * Automatic provider registration
