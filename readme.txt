@@ -87,7 +87,7 @@ Filters the Mistral model that the image generation agent runs on. Defaults to `
 == Changelog ==
 
 = n.e.x.t =
-* Fix image generation failing with "Model mistral-medium-2505 is currently not in use". Mistral retired that model, so the image generation model is now `mistral-medium-image-generation`, whose agent runs on `mistral-medium-latest`.
+* Fix image generation failing with "Model mistral-medium-2505 is currently not in use". Mistral retired that model, so the image generation model is now `mistral-medium-image-generation`, whose agent runs on `mistral-medium-latest`. Props @saschafoerster.
 * New `ai_provider_for_mistral_image_generation_agent_model` filter to choose the model the image generation agent runs on.
 
 = 1.3.1 =
