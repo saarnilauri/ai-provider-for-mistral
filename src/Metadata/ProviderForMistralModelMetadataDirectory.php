@@ -47,7 +47,7 @@ class ProviderForMistralModelMetadataDirectory extends AbstractOpenAiCompatibleM
      * of the model the agent runs on, and `agent_model` is the Mistral model the agent uses.
      * It is a `-latest` alias, so a retired dated model does not break image generation.
      *
-     * @since n.e.x.t
+     * @since 1.3.2
      *
      * @var array<string, array{name: string, agent_model: string}>
      */
@@ -67,7 +67,7 @@ class ProviderForMistralModelMetadataDirectory extends AbstractOpenAiCompatibleM
      * relative to their peers.
      *
      * @since 0.4.0
-     * @since n.e.x.t Adds the entries of {@see IMAGE_GENERATION_MODELS}.
+     * @since 1.3.2 Adds the entries of {@see IMAGE_GENERATION_MODELS}.
      */
     protected function sendListModelsRequest(): array
     {
@@ -107,7 +107,7 @@ class ProviderForMistralModelMetadataDirectory extends AbstractOpenAiCompatibleM
      * Adds the plugin version, so that after a plugin update the model list is not served
      * from a cache filled by the previous version, for example one listing a retired model.
      *
-     * @since n.e.x.t
+     * @since 1.3.2
      */
     protected function getBaseCacheKey(): string
     {

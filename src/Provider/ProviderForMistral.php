@@ -32,11 +32,11 @@ class ProviderForMistral extends AbstractApiProvider
      *
      * Kept here rather than in the plugin file, which is not part of the Composer package.
      *
-     * @since n.e.x.t
+     * @since 1.3.2
      *
      * @var string
      */
-    public const VERSION = '1.3.1';
+    public const VERSION = '1.3.2';
 
     /**
      * {@inheritDoc}
