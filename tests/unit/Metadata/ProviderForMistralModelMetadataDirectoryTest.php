@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace SaarniLauri\AiProviderForMistral\Tests\Unit\Metadata;
 
 use PHPUnit\Framework\TestCase;
+use SaarniLauri\AiProviderForMistral\Provider\ProviderForMistral;
+use WordPress\AiClient\AiClient;
 use WordPress\AiClient\Messages\Enums\ModalityEnum;
 use WordPress\AiClient\Providers\Http\Contracts\HttpTransporterInterface;
 use WordPress\AiClient\Providers\Http\Contracts\RequestAuthenticationInterface;
@@ -452,6 +454,31 @@ class ProviderForMistralModelMetadataDirectoryTest extends TestCase
             CapabilityEnum::textGeneration(),
             $models['mistral-medium-latest']->getSupportedCapabilities()
         );
+    }
+
+    /**
+     * Tests that the model list cache key includes the plugin version, so a plugin update
+     * does not keep serving a model list cached by the previous version.
+     */
+    public function testCacheKeyIncludesPluginVersion(): void
+    {
+        $directory = new MockProviderForMistralModelMetadataDirectory();
+
+        $this->assertSame(
+            'ai_client_' . AiClient::VERSION . '_' . md5(MockProviderForMistralModelMetadataDirectory::class)
+                . '_' . ProviderForMistral::VERSION,
+            $directory->exposeGetBaseCacheKey()
+        );
+    }
+
+    /**
+     * Tests that the version constant matches the version in the plugin header.
+     */
+    public function testVersionConstantMatchesPluginHeader(): void
+    {
+        $pluginFile = (string) file_get_contents(dirname(__DIR__, 3) . '/ai-provider-for-mistral.php');
+        $this->assertSame(1, preg_match('/^\s*\*\s*Version:\s*(\S+)/m', $pluginFile, $matches));
+        $this->assertSame($matches[1], ProviderForMistral::VERSION);
     }
 
     /**
