@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SaarniLauri\AiProviderForMistral\Models;
 
+use SaarniLauri\AiProviderForMistral\Metadata\ProviderForMistralModelMetadataDirectory;
 use SaarniLauri\AiProviderForMistral\Provider\ProviderForMistral;
 use WordPress\AiClient\Common\Exception\InvalidArgumentException;
 use WordPress\AiClient\Files\DTO\File;
@@ -35,7 +36,8 @@ use WordPress\AiClient\Results\Enums\FinishReasonEnum;
  * from the Mistral Files API. The live API currently returns a signed image URL
  * in the `image_generation` tool execution entry instead, so both are supported.
  *
- * By default a new agent is created per request using the metadata model ID.
+ * By default a new agent is created per request, running on the model returned by
+ * {@see resolveAgentModel()}.
  * To reuse a pre-existing agent, set the {@see CUSTOM_OPTION_AGENT_ID} custom option.
  *
  * @since 0.4.0
@@ -197,10 +199,10 @@ class ProviderForMistralImageGenerationModel extends AbstractApiBasedModel imple
     /**
      * Creates a new Mistral agent with the `image_generation` tool.
      *
-     * The agent uses the model ID from this model's metadata as its underlying
-     * language model.
+     * The agent runs on the model returned by {@see resolveAgentModel()}.
      *
      * @since 0.4.0
+     * @since n.e.x.t The agent runs on the model returned by {@see resolveAgentModel()}.
      *
      * @return string The ID of the newly created agent.
      * @throws ResponseException If the agent could not be created or the response is malformed.
@@ -213,7 +215,7 @@ class ProviderForMistralImageGenerationModel extends AbstractApiBasedModel imple
             ['Content-Type' => 'application/json'],
             [
                 'name'         => 'image-generation-agent',
-                'model'        => $this->metadata()->getId(),
+                'model'        => $this->resolveAgentModel(),
                 'instructions' => self::AGENT_INSTRUCTIONS,
                 'tools'        => [['type' => 'image_generation']],
             ],
@@ -232,6 +234,48 @@ class ProviderForMistralImageGenerationModel extends AbstractApiBasedModel imple
         }
 
         return $agentData['id'];
+    }
+
+    /**
+     * Resolves the Mistral model the image generation agent runs on.
+     *
+     * Uses the `agent_model` of the model's entry in
+     * {@see ProviderForMistralModelMetadataDirectory::IMAGE_GENERATION_MODELS},
+     * and the model ID itself for models without an entry.
+     *
+     * @since n.e.x.t
+     *
+     * @return string The Mistral model ID.
+     */
+    protected function resolveAgentModel(): string
+    {
+        $modelId = $this->metadata()->getId();
+        $agentModel = ProviderForMistralModelMetadataDirectory::IMAGE_GENERATION_MODELS[$modelId]['agent_model']
+            ?? $modelId;
+
+        if (function_exists('apply_filters')) {
+            /**
+             * Filters the Mistral model that the image generation agent runs on.
+             *
+             * Mistral retires dated models, so this lets sites switch to another model
+             * that supports the `image_generation` tool without waiting for a plugin update.
+             *
+             * @since n.e.x.t
+             *
+             * @param string $agentModel The Mistral model ID. Default `mistral-medium-latest`.
+             * @param string $modelId    The image generation model ID.
+             */
+            $filteredAgentModel = apply_filters(
+                'ai_provider_for_mistral_image_generation_agent_model',
+                $agentModel,
+                $modelId
+            );
+            if (is_string($filteredAgentModel) && $filteredAgentModel !== '') {
+                $agentModel = $filteredAgentModel;
+            }
+        }
+
+        return $agentModel;
     }
 
     /**

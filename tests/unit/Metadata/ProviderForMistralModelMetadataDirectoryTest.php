@@ -6,6 +6,8 @@ namespace SaarniLauri\AiProviderForMistral\Tests\Unit\Metadata;
 
 use PHPUnit\Framework\TestCase;
 use WordPress\AiClient\Messages\Enums\ModalityEnum;
+use WordPress\AiClient\Providers\Http\Contracts\HttpTransporterInterface;
+use WordPress\AiClient\Providers\Http\Contracts\RequestAuthenticationInterface;
 use WordPress\AiClient\Providers\Http\DTO\Response;
 use WordPress\AiClient\Providers\Models\DTO\ModelMetadata;
 use WordPress\AiClient\Providers\Models\DTO\SupportedOption;
@@ -408,6 +410,48 @@ class ProviderForMistralModelMetadataDirectoryTest extends TestCase
         $ids = array_map(static fn (ModelMetadata $m): string => $m->getId(), $models);
 
         $this->assertSame(['zzz', 'aaa'], $ids);
+    }
+
+    /**
+     * Tests that the image generation model is added next to the API models without replacing
+     * the chat entry of the model its agent runs on.
+     */
+    public function testListModelsAddsImageGenerationModel(): void
+    {
+        $response = new Response(
+            200,
+            [],
+            (string) json_encode([
+                'data' => [
+                    ['id' => 'mistral-large-latest', 'capabilities' => ['completion_chat' => true]],
+                    ['id' => 'mistral-medium-latest', 'capabilities' => ['completion_chat' => true]],
+                ],
+            ])
+        );
+
+        $requestAuthentication = $this->createStub(RequestAuthenticationInterface::class);
+        $requestAuthentication->method('authenticateRequest')->willReturnArgument(0);
+        $httpTransporter = $this->createStub(HttpTransporterInterface::class);
+        $httpTransporter->method('send')->willReturn($response);
+
+        $directory = new MockProviderForMistralModelMetadataDirectory();
+        $directory->setRequestAuthentication($requestAuthentication);
+        $directory->setHttpTransporter($httpTransporter);
+        $models = $directory->exposeSendListModelsRequest();
+
+        $this->assertSame(
+            ['mistral-large-latest', 'mistral-medium-latest', 'mistral-medium-image-generation'],
+            array_keys($models)
+        );
+
+        $imageModel = $models['mistral-medium-image-generation'];
+        $this->assertSame('Mistral Medium (Image Generation)', $imageModel->getName());
+        $this->assertEquals([CapabilityEnum::imageGeneration()], $imageModel->getSupportedCapabilities());
+
+        $this->assertContains(
+            CapabilityEnum::textGeneration(),
+            $models['mistral-medium-latest']->getSupportedCapabilities()
+        );
     }
 
     /**
