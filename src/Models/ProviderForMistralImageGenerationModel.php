@@ -202,7 +202,7 @@ class ProviderForMistralImageGenerationModel extends AbstractApiBasedModel imple
      * The agent runs on the model returned by {@see resolveAgentModel()}.
      *
      * @since 0.4.0
-     * @since n.e.x.t The agent runs on the model returned by {@see resolveAgentModel()}.
+     * @since 1.3.2 The agent runs on the model returned by {@see resolveAgentModel()}.
      *
      * @return string The ID of the newly created agent.
      * @throws ResponseException If the agent could not be created or the response is malformed.
@@ -243,7 +243,7 @@ class ProviderForMistralImageGenerationModel extends AbstractApiBasedModel imple
      * {@see ProviderForMistralModelMetadataDirectory::IMAGE_GENERATION_MODELS},
      * and the model ID itself for models without an entry.
      *
-     * @since n.e.x.t
+     * @since 1.3.2
      *
      * @return string The Mistral model ID.
      */
@@ -260,7 +260,7 @@ class ProviderForMistralImageGenerationModel extends AbstractApiBasedModel imple
              * Mistral retires dated models, so this lets sites switch to another model
              * that supports the `image_generation` tool without waiting for a plugin update.
              *
-             * @since n.e.x.t
+             * @since 1.3.2
              *
              * @param string $agentModel The Mistral model ID. Default `mistral-medium-latest`.
              * @param string $modelId    The image generation model ID.
