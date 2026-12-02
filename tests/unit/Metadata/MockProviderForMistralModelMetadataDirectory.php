@@ -23,4 +23,14 @@ class MockProviderForMistralModelMetadataDirectory extends ProviderForMistralMod
     {
         return $this->parseResponseToModelMetadataList($response);
     }
+
+    /**
+     * Exposes sendListModelsRequest for testing.
+     *
+     * @return array<string, ModelMetadata>
+     */
+    public function exposeSendListModelsRequest(): array
+    {
+        return $this->sendListModelsRequest();
+    }
 }

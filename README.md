@@ -134,6 +134,8 @@ $binaryData = base64_decode($file->getBase64Data(), true);
 file_put_contents('apple.png', $binaryData);
 ```
 
+The image generation model is `mistral-medium-image-generation`. Its agent runs on `mistral-medium-latest`. To use another Mistral model that supports the `image_generation` tool, use the `ai_provider_for_mistral_image_generation_agent_model` filter.
+
 ### Text-to-Speech
 
 Mistral's Voxtral TTS models convert text into speech. Choose a voice with `asOutputSpeechVoice()`, using a [preset voice](https://docs.mistral.ai/studio/audio/text-to-speech/voices) or the ID of a voice saved in your workspace. Without a voice, an English preset voice is used.
@@ -155,7 +157,7 @@ file_put_contents('order-update.mp3', base64_decode($file->getBase64Data(), true
 
 ## Supported Models
 
-Available models are dynamically discovered from the Mistral API. This includes text models and, for compatible models, vision and function-calling capabilities. Image generation is supported through models like `mistral-medium-2505`, and text-to-speech through the Voxtral TTS models such as `voxtral-mini-tts-3-0`. See the [Mistral documentation](https://docs.mistral.ai/) for the full list of available models.
+Available models are dynamically discovered from the Mistral API. This includes text models and, for compatible models, vision and function-calling capabilities. Image generation is supported through the `mistral-medium-image-generation` model, and text-to-speech through the Voxtral TTS models such as `voxtral-mini-tts-3-0`. See the [Mistral documentation](https://docs.mistral.ai/) for the full list of available models.
 
 ## Configuration
 

@@ -124,9 +124,9 @@ class ImageGenerationIntegrationTest extends TestCase
         );
 
         $this->assertContains(
-            'mistral-medium-2505',
+            'mistral-medium-image-generation',
             $modelIds,
-            'Expected mistral-medium-2505 to be listed with imageGeneration capability.'
+            'Expected mistral-medium-image-generation to be listed with imageGeneration capability.'
         );
     }
 

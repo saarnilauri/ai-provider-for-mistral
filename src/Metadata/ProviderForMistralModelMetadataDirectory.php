@@ -40,31 +40,34 @@ use WordPress\AiClient\Providers\OpenAiCompatibleImplementation\AbstractOpenAiCo
 class ProviderForMistralModelMetadataDirectory extends AbstractOpenAiCompatibleModelMetadataDirectory
 {
     /**
-     * Model IDs known to support image generation via Mistral's agent tool.
+     * Image generation models, registered on top of the models returned by the Mistral models API.
      *
-     * These are registered as image-generation-only entries in the metadata
-     * directory and are available via the standard provider model factory.
-     * Entries in this list always take precedence over any chat model entry
-     * for the same model ID returned by the Mistral models API.
+     * Mistral generates images with the `image_generation` agent tool, which runs on a chat
+     * model. The IDs here are the provider's own, so that they do not replace the chat entry
+     * of the model the agent runs on, and `agent_model` is the Mistral model the agent uses.
+     * It is a `-latest` alias, so a retired dated model does not break image generation.
      *
-     * @since 0.4.0
+     * @since n.e.x.t
      *
-     * @var array<string, string> Map of model ID to display name.
+     * @var array<string, array{name: string, agent_model: string}>
      */
-    private const KNOWN_IMAGE_GENERATION_MODELS = [
-        'mistral-medium-2505' => 'Mistral Medium 2505 (Image Generation)',
+    public const IMAGE_GENERATION_MODELS = [
+        'mistral-medium-image-generation' => [
+            'name'        => 'Mistral Medium (Image Generation)',
+            'agent_model' => 'mistral-medium-latest',
+        ],
     ];
 
     /**
      * {@inheritDoc}
      *
-     * Extends the base implementation to add hardcoded image generation model
-     * entries for models that are not returned as image generation models by
-     * the Mistral models API. Re-sorts the resulting map after the merge so
-     * overridden entries (whose capability signature has changed from chat to
-     * image-gen) land in the correct position relative to their peers.
+     * Extends the base implementation to add the {@see IMAGE_GENERATION_MODELS} entries,
+     * as the Mistral models API does not list image generation models. Re-sorts the
+     * resulting map after the merge so the added entries land in the correct position
+     * relative to their peers.
      *
      * @since 0.4.0
+     * @since n.e.x.t Adds the entries of {@see IMAGE_GENERATION_MODELS}.
      */
     protected function sendListModelsRequest(): array
     {
@@ -77,18 +80,16 @@ class ProviderForMistralModelMetadataDirectory extends AbstractOpenAiCompatibleM
             new SupportedOption(OptionEnum::customOptions()),
         ];
 
-        foreach (self::KNOWN_IMAGE_GENERATION_MODELS as $modelId => $modelName) {
+        foreach (self::IMAGE_GENERATION_MODELS as $modelId => $imageModel) {
             $modelsMap[$modelId] = new ModelMetadata(
                 $modelId,
-                $modelName,
+                $imageModel['name'],
                 [CapabilityEnum::imageGeneration()],
                 $imageOptions
             );
         }
 
-        // Re-sort after the override: replacing an API entry with an image-generation
-        // entry changes its capability signature, which usually changes where it should
-        // sit in the sorted list.
+        // Re-sort so the added image generation entries sit in the right place in the sorted list.
         $modelsList = array_values($modelsMap);
         usort($modelsList, [$this, 'modelSortCallback']);
 

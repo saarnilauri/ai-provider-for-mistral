@@ -18,7 +18,7 @@ It is not affiliated with, endorsed by, or sponsored by Mistral AI.
 **Features:**
 
 * Text generation with Mistral models
-* Image generation with Mistral mistral-medium-2505 model
+* Image generation with Mistral Medium (`mistral-medium-image-generation`)
 * Text-to-speech with Mistral Voxtral TTS models, including voice cloning from a reference recording
 * Function calling support (for compatible models)
 * Vision input support (for compatible models)
@@ -80,7 +80,15 @@ Filters the voice used for text-to-speech when no voice is set with `asOutputSpe
 
 Filters the maximum number of characters narrated in a single text-to-speech request (default 2000). Longer text is split at paragraph and sentence boundaries and the audio joined into one file, which requires the MP3 or PCM format. The model ID is passed as the second argument.
 
+**`ai_provider_for_mistral_image_generation_agent_model`**
+
+Filters the Mistral model that the image generation agent runs on. Defaults to `mistral-medium-latest`. Use it to switch to another model that supports Mistral's `image_generation` tool. The image generation model ID is passed as the second argument.
+
 == Changelog ==
+
+= n.e.x.t =
+* Fix image generation failing with "Model mistral-medium-2505 is currently not in use". Mistral retired that model, so the image generation model is now `mistral-medium-image-generation`, whose agent runs on `mistral-medium-latest`.
+* New `ai_provider_for_mistral_image_generation_agent_model` filter to choose the model the image generation agent runs on.
 
 = 1.3.1 =
 * Fix empty responses from reasoning models, such as Magistral, Mistral Large 4, or any model called with a reasoning effort. Their answer is now read from the chunked message content, and their thinking is returned as a thought part.

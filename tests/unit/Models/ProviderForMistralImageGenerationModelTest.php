@@ -52,7 +52,7 @@ class ProviderForMistralImageGenerationModelTest extends TestCase
         parent::setUp();
 
         $this->modelMetadata = $this->createStub(ModelMetadata::class);
-        $this->modelMetadata->method('getId')->willReturn('mistral-medium-2505');
+        $this->modelMetadata->method('getId')->willReturn('mistral-medium-image-generation');
         $this->providerMetadata = $this->createStub(ProviderMetadata::class);
         $this->providerMetadata->method('getName')->willReturn('AI Provider for Mistral');
         $this->mockHttpTransporter = $this->createMock(HttpTransporterInterface::class);
@@ -167,7 +167,7 @@ class ProviderForMistralImageGenerationModelTest extends TestCase
     {
         return (string) json_encode([
             'id'    => $agentId,
-            'model' => 'mistral-medium-2505',
+            'model' => 'mistral-medium-latest',
             'tools' => [['type' => 'image_generation']],
         ]);
     }
@@ -369,7 +369,7 @@ class ProviderForMistralImageGenerationModelTest extends TestCase
         $this->mockHttpTransporter
             ->expects($this->once())
             ->method('send')
-            ->willReturn(new Response(200, [], '{"model":"mistral-medium-2505"}'));
+            ->willReturn(new Response(200, [], '{"model":"mistral-medium-latest"}'));
 
         $model = $this->createModel();
 
@@ -703,9 +703,9 @@ class ProviderForMistralImageGenerationModelTest extends TestCase
     }
 
     /**
-     * Tests that when no agent_id is set the agent creation request uses the model metadata ID.
+     * Tests that when no agent_id is set the agent runs on the agent model of the image generation model.
      */
-    public function testGenerateImageResultAgentCreationUsesMetadataModelId(): void
+    public function testGenerateImageResultAgentCreationUsesAgentModel(): void
     {
         $capturedRequests = [];
         $imageBinary = 'fake-png';
@@ -736,9 +736,44 @@ class ProviderForMistralImageGenerationModelTest extends TestCase
         $agentRequest = $capturedRequests[0];
         $data = $agentRequest->getData();
         $this->assertIsArray($data);
-        $this->assertSame('mistral-medium-2505', $data['model']);
+        $this->assertSame('mistral-medium-latest', $data['model']);
         $this->assertSame([['type' => 'image_generation']], $data['tools']);
         $this->assertSame(ProviderForMistralImageGenerationModel::AGENT_INSTRUCTIONS, $data['instructions']);
+    }
+
+    /**
+     * Tests that a model without an image generation model entry runs the agent on its own model ID.
+     */
+    public function testGenerateImageResultAgentCreationFallsBackToModelId(): void
+    {
+        $this->modelMetadata = $this->createStub(ModelMetadata::class);
+        $this->modelMetadata->method('getId')->willReturn('mistral-large-latest');
+
+        $capturedRequests = [];
+
+        $this->mockRequestAuthentication
+            ->method('authenticateRequest')
+            ->willReturnArgument(0);
+
+        $this->mockHttpTransporter
+            ->method('send')
+            ->willReturnCallback(function ($request) use (&$capturedRequests) {
+                $capturedRequests[] = $request;
+                if (count($capturedRequests) === 1) {
+                    return new Response(200, [], $this->buildAgentResponseBody('agent_created'));
+                }
+                if (count($capturedRequests) === 2) {
+                    return new Response(200, [], $this->buildConversationResponseBody());
+                }
+                return new Response(200, [], 'fake-png');
+            });
+
+        $model = $this->createModel();
+        $model->generateImageResult($this->createPrompt());
+
+        $data = $capturedRequests[0]->getData();
+        $this->assertIsArray($data);
+        $this->assertSame('mistral-large-latest', $data['model']);
     }
 
     /**
