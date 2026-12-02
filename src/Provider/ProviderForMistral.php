@@ -28,6 +28,17 @@ use WordPress\AiClient\Providers\Models\DTO\ModelMetadata;
 class ProviderForMistral extends AbstractApiProvider
 {
     /**
+     * The plugin version.
+     *
+     * Kept here rather than in the plugin file, which is not part of the Composer package.
+     *
+     * @since n.e.x.t
+     *
+     * @var string
+     */
+    public const VERSION = '1.3.1';
+
+    /**
      * {@inheritDoc}
      *
      * @since 0.1.0

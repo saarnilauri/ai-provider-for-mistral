@@ -25,6 +25,16 @@ class MockProviderForMistralModelMetadataDirectory extends ProviderForMistralMod
     }
 
     /**
+     * Exposes getBaseCacheKey for testing.
+     *
+     * @return string
+     */
+    public function exposeGetBaseCacheKey(): string
+    {
+        return $this->getBaseCacheKey();
+    }
+
+    /**
      * Exposes sendListModelsRequest for testing.
      *
      * @return array<string, ModelMetadata>

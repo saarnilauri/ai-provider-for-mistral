@@ -104,6 +104,19 @@ class ProviderForMistralModelMetadataDirectory extends AbstractOpenAiCompatibleM
     /**
      * {@inheritDoc}
      *
+     * Adds the plugin version, so that after a plugin update the model list is not served
+     * from a cache filled by the previous version, for example one listing a retired model.
+     *
+     * @since n.e.x.t
+     */
+    protected function getBaseCacheKey(): string
+    {
+        return parent::getBaseCacheKey() . '_' . ProviderForMistral::VERSION;
+    }
+
+    /**
+     * {@inheritDoc}
+     *
      * @since 0.1.0
      */
     protected function createRequest(HttpMethodEnum $method, string $path, array $headers = [], $data = null): Request

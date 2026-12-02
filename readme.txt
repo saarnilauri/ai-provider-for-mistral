@@ -2,7 +2,7 @@
 Contributors: laurisaarni
 Tags: ai, mistral, artificial-intelligence, connector
 Requires at least: 6.9
-Tested up to: 7.0
+Tested up to: 7.2
 Stable tag: 1.3.1
 Requires PHP: 7.4
 License: GPL-2.0-or-later
@@ -89,6 +89,8 @@ Filters the Mistral model that the image generation agent runs on. Defaults to `
 = n.e.x.t =
 * Fix image generation failing with "Model mistral-medium-2505 is currently not in use". Mistral retired that model, so the image generation model is now `mistral-medium-image-generation`, whose agent runs on `mistral-medium-latest`. Props @saschafoerster.
 * New `ai_provider_for_mistral_image_generation_agent_model` filter to choose the model the image generation agent runs on.
+* Refresh the cached model list when the plugin is updated, so changes such as the new image generation model show up right away on sites with a persistent object cache.
+* Tested with WordPress 7.2.
 
 = 1.3.1 =
 * Fix empty responses from reasoning models, such as Magistral, Mistral Large 4, or any model called with a reasoning effort. Their answer is now read from the chunked message content, and their thinking is returned as a thought part.
