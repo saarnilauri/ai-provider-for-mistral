@@ -26,21 +26,23 @@ use WordPress\AiClient\Results\Enums\FinishReasonEnum;
 /**
  * Class for image generation models used by the provider for Mistral.
  *
- * Mistral image generation is powered by the built-in `image_generation` agent tool.
- * The generation process follows three steps:
- * 1. Resolve or create a Mistral agent with the `image_generation` tool enabled.
- * 2. Send a conversation request to the agent with the user's prompt.
- * 3. Download the generated images.
+ * Mistral image generation is powered by the built-in `image_generation` tool.
+ * The generation process follows two steps:
+ * 1. Start a conversation with the user's prompt. It carries the model, instructions and
+ *    `image_generation` tool itself, or uses a pre-existing agent when one is configured.
+ * 2. Download the generated images.
  *
  * The documented response holds `tool_file` chunks whose `file_id` is downloaded
  * from the Mistral Files API. The live API currently returns a signed image URL
  * in the `image_generation` tool execution entry instead, so both are supported.
  *
- * By default a new agent is created per request, running on the model returned by
- * {@see resolveAgentModel()}.
- * To reuse a pre-existing agent, set the {@see CUSTOM_OPTION_AGENT_ID} custom option.
+ * By default no agent is created: the conversation runs on the model returned by
+ * {@see resolveAgentModel()}. Mistral has deprecated the Agents API v1, and some
+ * organizations can no longer create agents.
+ * To use a pre-existing agent, set the {@see CUSTOM_OPTION_AGENT_ID} custom option.
  *
  * @since 0.4.0
+ * @since n.e.x.t Starts the conversation without creating an agent.
  *
  * @phpstan-type ToolFileChunkData array{type: string, file_id?: string, file_name?: string, file_type?: string}
  * @phpstan-type ContentChunkData array{
@@ -57,8 +59,8 @@ class ProviderForMistralImageGenerationModel extends AbstractApiBasedModel imple
     /**
      * Custom option key for providing a pre-existing Mistral agent ID.
      *
-     * When this option is set the model skips agent creation and uses the
-     * provided agent ID directly for the conversation request.
+     * When this option is set the conversation request uses the provided agent
+     * instead of sending the model, instructions and tool itself.
      *
      * @since 0.4.0
      *
@@ -67,13 +69,15 @@ class ProviderForMistralImageGenerationModel extends AbstractApiBasedModel imple
     public const CUSTOM_OPTION_AGENT_ID = 'agent_id';
 
     /**
-     * Instructions for the agent created by {@see createAgent()}.
+     * Instructions for the image generation conversation.
      *
-     * Without instructions the agent sometimes answers in text (for example by asking
+     * Sent with the conversation request, and with the agent created by {@see createAgent()}.
+     * Without instructions the model sometimes answers in text (for example by asking
      * whether it should generate the image) instead of calling the tool. The tool call
      * cannot be forced with `tool_choice`, as Mistral rejects `required` for built-in tools.
      *
      * @since 1.2.1
+     * @since n.e.x.t Also sent with the conversation request.
      *
      * @var string
      */
@@ -89,20 +93,12 @@ class ProviderForMistralImageGenerationModel extends AbstractApiBasedModel imple
     {
         $httpTransporter = $this->getHttpTransporter();
 
-        // Step 1: Resolve or create an agent with the image_generation tool.
-        $agentId = $this->resolveAgentId();
-
-        // Step 2: Send the conversation request to generate the image.
-        $promptText = $this->preparePromptParam($prompt);
+        // Step 1: Send the conversation request to generate the image.
         $conversationRequest = new Request(
             HttpMethodEnum::POST(),
             ProviderForMistral::url('conversations'),
             ['Content-Type' => 'application/json'],
-            [
-                'agent_id' => $agentId,
-                'inputs'   => $promptText,
-                'stream'   => false,
-            ],
+            $this->prepareConversationParams($this->preparePromptParam($prompt)),
             $this->getRequestOptions()
         );
 
@@ -110,7 +106,7 @@ class ProviderForMistralImageGenerationModel extends AbstractApiBasedModel imple
         $conversationResponse = $httpTransporter->send($conversationRequest);
         ResponseUtil::throwIfNotSuccessful($conversationResponse);
 
-        // Step 3: Extract the generated images from the conversation response and download each one.
+        // Step 2: Extract the generated images from the conversation response and download each one.
         $fileIds = $this->parseFileIds($conversationResponse);
         $imageUrls = $fileIds === [] ? $this->parseImageUrls($conversationResponse) : [];
 
@@ -173,12 +169,51 @@ class ProviderForMistralImageGenerationModel extends AbstractApiBasedModel imple
     }
 
     /**
+     * Prepares the body of the conversation request.
+     *
+     * Uses the agent from the {@see CUSTOM_OPTION_AGENT_ID} custom option when set.
+     * Otherwise the request carries the model, instructions and `image_generation` tool
+     * itself, so no agent has to be created. The conversation is not stored, as it is
+     * never continued.
+     *
+     * @since n.e.x.t
+     *
+     * @param string $promptText The prompt text.
+     * @return array<string, mixed> The request body.
+     */
+    protected function prepareConversationParams(string $promptText): array
+    {
+        $customOptions = $this->getConfig()->getCustomOptions();
+        if (
+            isset($customOptions[self::CUSTOM_OPTION_AGENT_ID])
+            && is_string($customOptions[self::CUSTOM_OPTION_AGENT_ID])
+            && $customOptions[self::CUSTOM_OPTION_AGENT_ID] !== ''
+        ) {
+            $params = ['agent_id' => $customOptions[self::CUSTOM_OPTION_AGENT_ID]];
+        } else {
+            $params = [
+                'model'        => $this->resolveAgentModel(),
+                'instructions' => self::AGENT_INSTRUCTIONS,
+                'tools'        => [['type' => 'image_generation']],
+                'store'        => false,
+            ];
+        }
+
+        $params['inputs'] = $promptText;
+        $params['stream'] = false;
+
+        return $params;
+    }
+
+    /**
      * Resolves the Mistral agent ID to use for image generation.
      *
      * Returns the value of the {@see CUSTOM_OPTION_AGENT_ID} custom option when set.
      * Otherwise creates a new temporary agent via the Mistral Agents API.
      *
      * @since 0.4.0
+     * @deprecated n.e.x.t No longer used: the conversation runs without an agent.
+     *             See {@see prepareConversationParams()}.
      *
      * @return string The agent ID.
      */
@@ -203,6 +238,8 @@ class ProviderForMistralImageGenerationModel extends AbstractApiBasedModel imple
      *
      * @since 0.4.0
      * @since 1.3.2 The agent runs on the model returned by {@see resolveAgentModel()}.
+     * @deprecated n.e.x.t No longer used: Mistral has deprecated the Agents API v1. See
+     *             {@see prepareConversationParams()}.
      *
      * @return string The ID of the newly created agent.
      * @throws ResponseException If the agent could not be created or the response is malformed.

@@ -121,7 +121,7 @@ echo $result->toText();
 
 ### Image Generation
 
-Mistral supports image generation through its [Agents API](https://docs.mistral.ai/agents/tools/built-in/image_generation). The provider handles the multi-step flow (agent creation, conversation, file download) automatically:
+Mistral generates images with its built-in [`image_generation` tool](https://docs.mistral.ai/agents/tools/built-in/image_generation). The provider starts a conversation with that tool and downloads the generated image automatically, without creating an agent:
 
 ```php
 $result = AiClient::prompt('A red apple on a white background')
@@ -134,7 +134,7 @@ $binaryData = base64_decode($file->getBase64Data(), true);
 file_put_contents('apple.png', $binaryData);
 ```
 
-The image generation model is `mistral-medium-image-generation`. Its agent runs on `mistral-medium-latest`. To use another Mistral model that supports the `image_generation` tool, use the `ai_provider_for_mistral_image_generation_agent_model` filter.
+The image generation model is `mistral-medium-image-generation`. It runs on `mistral-medium-latest`. To use an existing Mistral agent instead, pass its ID in the `agent_id` custom option. To use another Mistral model that supports the `image_generation` tool, use the `ai_provider_for_mistral_image_generation_agent_model` filter.
 
 ### Text-to-Speech
 
