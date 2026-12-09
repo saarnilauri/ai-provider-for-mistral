@@ -37,12 +37,12 @@ class ProviderForMistral extends AbstractApiProvider
      *
      * @var string
      */
-    public const VERSION = '1.3.2';
+    public const VERSION = '1.4.0';
 
     /**
      * The AI client version that introduced embedding generation.
      *
-     * @since n.e.x.t
+     * @since 1.4.0
      *
      * @var string
      */
@@ -56,7 +56,7 @@ class ProviderForMistral extends AbstractApiProvider
      * model class impossible to load. Nothing may advertise the capability or construct
      * that class unless this returns true.
      *
-     * @since n.e.x.t
+     * @since 1.4.0
      *
      * @return bool True if embedding generation is available.
      */

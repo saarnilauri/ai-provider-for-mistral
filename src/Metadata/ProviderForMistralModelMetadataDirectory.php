@@ -66,7 +66,7 @@ class ProviderForMistralModelMetadataDirectory extends AbstractOpenAiCompatibleM
      * for the dimensions option, which keeps that request off the models that answer it
      * with an error: model resolution passes over them and settles on one of these.
      *
-     * @since n.e.x.t
+     * @since 1.4.0
      *
      * @var list<string>
      */
@@ -128,7 +128,7 @@ class ProviderForMistralModelMetadataDirectory extends AbstractOpenAiCompatibleM
      * The capability is withheld on an AI client without embedding support, so that the
      * embedding model class is never loaded where it could not be.
      *
-     * @since n.e.x.t
+     * @since 1.4.0
      *
      * @param string $modelId The model ID.
      * @return bool True if the model generates embeddings and the client can use them.
@@ -145,7 +145,7 @@ class ProviderForMistralModelMetadataDirectory extends AbstractOpenAiCompatibleM
     /**
      * Builds the metadata for an embedding generation model.
      *
-     * @since n.e.x.t
+     * @since 1.4.0
      *
      * @param string $modelId The model ID.
      * @param string $modelName The model display name.
@@ -484,7 +484,7 @@ class ProviderForMistralModelMetadataDirectory extends AbstractOpenAiCompatibleM
      * capability at all, which stopped separating anything once embedding models started
      * carrying a capability of their own.
      *
-     * @since n.e.x.t
+     * @since 1.4.0
      *
      * @param ModelMetadata $model The model to place.
      * @return bool True if the model belongs below the generation models.

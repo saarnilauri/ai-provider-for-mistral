@@ -42,7 +42,7 @@ use WordPress\AiClient\Results\Enums\FinishReasonEnum;
  * To use a pre-existing agent, set the {@see CUSTOM_OPTION_AGENT_ID} custom option.
  *
  * @since 0.4.0
- * @since n.e.x.t Starts the conversation without creating an agent.
+ * @since 1.4.0 Starts the conversation without creating an agent.
  *
  * @phpstan-type ToolFileChunkData array{type: string, file_id?: string, file_name?: string, file_type?: string}
  * @phpstan-type ContentChunkData array{
@@ -77,7 +77,7 @@ class ProviderForMistralImageGenerationModel extends AbstractApiBasedModel imple
      * cannot be forced with `tool_choice`, as Mistral rejects `required` for built-in tools.
      *
      * @since 1.2.1
-     * @since n.e.x.t Also sent with the conversation request.
+     * @since 1.4.0 Also sent with the conversation request.
      *
      * @var string
      */
@@ -176,7 +176,7 @@ class ProviderForMistralImageGenerationModel extends AbstractApiBasedModel imple
      * itself, so no agent has to be created. The conversation is not stored, as it is
      * never continued.
      *
-     * @since n.e.x.t
+     * @since 1.4.0
      *
      * @param string $promptText The prompt text.
      * @return array<string, mixed> The request body.
@@ -212,7 +212,7 @@ class ProviderForMistralImageGenerationModel extends AbstractApiBasedModel imple
      * Otherwise creates a new temporary agent via the Mistral Agents API.
      *
      * @since 0.4.0
-     * @deprecated n.e.x.t No longer used: the conversation runs without an agent.
+     * @deprecated 1.4.0 No longer used: the conversation runs without an agent.
      *             See {@see prepareConversationParams()}.
      *
      * @return string The agent ID.
@@ -238,7 +238,7 @@ class ProviderForMistralImageGenerationModel extends AbstractApiBasedModel imple
      *
      * @since 0.4.0
      * @since 1.3.2 The agent runs on the model returned by {@see resolveAgentModel()}.
-     * @deprecated n.e.x.t No longer used: Mistral has deprecated the Agents API v1. See
+     * @deprecated 1.4.0 No longer used: Mistral has deprecated the Agents API v1. See
      *             {@see prepareConversationParams()}.
      *
      * @return string The ID of the newly created agent.
