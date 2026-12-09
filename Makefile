@@ -8,10 +8,11 @@ clean-dist:
 
 # Local php-ai-client development.
 #
-# WordPress 7.1 bundles php-ai-client 1.3.1, and composer.json pins the dev
-# dependency to that line, so `composer install` reproduces what plugin users
-# actually run. To work on this provider against a local SDK checkout instead,
-# use `make sdk-link` (and `make sdk-unlink` to go back).
+# WordPress 7.1 bundles php-ai-client 1.3.1 and WordPress 7.2 bundles 1.5.1.
+# composer.json allows both, and composer.lock installs 1.5.1, so `composer install`
+# reproduces what plugin users on the current WordPress release run. To work on
+# this provider against a local SDK checkout instead, use `make sdk-link` (and
+# `make sdk-unlink` to go back).
 #
 # This replaces the old approach of hand-symlinking vendor/wordpress/php-ai-client,
 # which left composer.lock claiming 1.3.1 while a different tree was installed.
@@ -25,13 +26,13 @@ clean-dist:
 #
 #   make sdk-link SDK_PATH=../php-ai-client-1.4.0 SDK_VERSION=1.4.0
 #
-# This is also how to check what happens on the version WordPress bundles, which has
-# no embedding support, since nothing in CI covers that:
+# This is also how to check what happens on the version WordPress 7.1 bundles, which
+# has no embedding support, since nothing in CI covers that:
 #
 #   git -C ../php-ai-client worktree add ../php-ai-client-1.3.1 1.3.1
 #   make sdk-link SDK_PATH=../php-ai-client-1.3.1 SDK_VERSION=1.3.1
 SDK_PATH ?= ../php-ai-client
-SDK_VERSION ?= 1.3.1
+SDK_VERSION ?= 1.5.1
 
 sdk-link:
 	composer config repositories.php-ai-client '{"type":"path","url":"$(SDK_PATH)","options":{"versions":{"wordpress/php-ai-client":"$(SDK_VERSION)"}}}'

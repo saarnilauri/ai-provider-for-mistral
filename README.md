@@ -208,7 +208,7 @@ $embedding = AiClient::input('function add($a, $b) { return $a + $b; }')
 
 The endpoint takes at most 256 inputs per request. Larger inputs are split across several requests automatically and come back as one result, in input order, with the token usage summed. Two limits are left to the API to enforce, because checking them needs Mistral's tokenizer: each input may be at most 8192 tokens, and each request of up to 256 inputs at most about 64k tokens in total. Going over either fails with an error from Mistral asking you to split the input.
 
-Embeddings need PHP AI Client 1.4.0 or newer. WordPress 7.1 bundles 1.3.1, which has no embedding support at all, so on that release the embedding models are listed without the capability and text and image generation carry on unaffected.
+Embeddings need PHP AI Client 1.4.0 or newer. WordPress 7.2 bundles 1.5.1, so they work there out of the box. WordPress 7.1 bundles 1.3.1, which has no embedding support at all, so on that release the embedding models are listed without the capability and text, image and speech generation carry on unaffected.
 
 ## Supported Models
 
