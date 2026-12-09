@@ -158,21 +158,6 @@ class ProviderForMistralImageGenerationModelTest extends TestCase
     }
 
     /**
-     * Returns a JSON-encoded agent creation response.
-     *
-     * @param string $agentId
-     * @return string
-     */
-    private function buildAgentResponseBody(string $agentId = 'agent_xyz789'): string
-    {
-        return (string) json_encode([
-            'id'    => $agentId,
-            'model' => 'mistral-medium-latest',
-            'tools' => [['type' => 'image_generation']],
-        ]);
-    }
-
-    /**
      * Tests generateImageResult() with a pre-existing agent ID in custom options.
      * Expects the model to skip agent creation (only 2 HTTP calls: conversation + download).
      */
@@ -221,13 +206,12 @@ class ProviderForMistralImageGenerationModelTest extends TestCase
 
     /**
      * Tests generateImageResult() without a custom agent ID.
-     * Expects the model to create a new agent first (3 HTTP calls: agent + conversation + download).
+     * Expects no agent to be created (2 HTTP calls: conversation + download).
      */
-    public function testGenerateImageResultWithAutoCreatedAgent(): void
+    public function testGenerateImageResultWithoutAgent(): void
     {
         $imageBinary = 'fake-png-binary-data';
 
-        $agentResponse = new Response(200, [], $this->buildAgentResponseBody('agent_new001'));
         $conversationResponse = new Response(
             200,
             [],
@@ -236,14 +220,14 @@ class ProviderForMistralImageGenerationModelTest extends TestCase
         $imageResponse = new Response(200, ['Content-Type' => ['image/png']], $imageBinary);
 
         $this->mockRequestAuthentication
-            ->expects($this->exactly(3))
+            ->expects($this->exactly(2))
             ->method('authenticateRequest')
             ->willReturnArgument(0);
 
         $this->mockHttpTransporter
-            ->expects($this->exactly(3))
+            ->expects($this->exactly(2))
             ->method('send')
-            ->willReturnOnConsecutiveCalls($agentResponse, $conversationResponse, $imageResponse);
+            ->willReturnOnConsecutiveCalls($conversationResponse, $imageResponse);
 
         $model = $this->createModel();
         $result = $model->generateImageResult($this->createPrompt());
@@ -336,9 +320,9 @@ class ProviderForMistralImageGenerationModelTest extends TestCase
     }
 
     /**
-     * Tests generateImageResult() when the agent creation API returns an HTTP error.
+     * Tests generateImageResult() without a custom agent ID when the conversation API returns a server error.
      */
-    public function testGenerateImageResultAgentCreationFailure(): void
+    public function testGenerateImageResultConversationServerFailureWithoutAgent(): void
     {
         $this->mockRequestAuthentication
             ->expects($this->once())
@@ -353,28 +337,6 @@ class ProviderForMistralImageGenerationModelTest extends TestCase
         $model = $this->createModel();
 
         $this->expectException(\WordPress\AiClient\Providers\Http\Exception\ServerException::class);
-        $model->generateImageResult($this->createPrompt());
-    }
-
-    /**
-     * Tests generateImageResult() when the agent creation response is missing the agent ID.
-     */
-    public function testGenerateImageResultMissingAgentId(): void
-    {
-        $this->mockRequestAuthentication
-            ->expects($this->once())
-            ->method('authenticateRequest')
-            ->willReturnArgument(0);
-
-        $this->mockHttpTransporter
-            ->expects($this->once())
-            ->method('send')
-            ->willReturn(new Response(200, [], '{"model":"mistral-medium-latest"}'));
-
-        $model = $this->createModel();
-
-        $this->expectException(ResponseException::class);
-        $this->expectExceptionMessage('agent id');
         $model->generateImageResult($this->createPrompt());
     }
 
@@ -621,6 +583,8 @@ class ProviderForMistralImageGenerationModelTest extends TestCase
         $data = $conversationRequest->getData();
         $this->assertIsArray($data);
         $this->assertSame('agent_provided', $data['agent_id']);
+        $this->assertArrayNotHasKey('model', $data);
+        $this->assertArrayNotHasKey('tools', $data);
         $this->assertSame('An astronaut riding a horse', $data['inputs']);
         $this->assertFalse($data['stream']);
     }
@@ -703,9 +667,9 @@ class ProviderForMistralImageGenerationModelTest extends TestCase
     }
 
     /**
-     * Tests that when no agent_id is set the agent runs on the agent model of the image generation model.
+     * Tests that without an agent_id the conversation carries the agent model, instructions and tool itself.
      */
-    public function testGenerateImageResultAgentCreationUsesAgentModel(): void
+    public function testGenerateImageResultWithoutAgentSendsModelAndTool(): void
     {
         $capturedRequests = [];
         $imageBinary = 'fake-png';
@@ -719,32 +683,34 @@ class ProviderForMistralImageGenerationModelTest extends TestCase
             ->willReturnCallback(function ($request) use (&$capturedRequests, $imageBinary) {
                 $capturedRequests[] = $request;
                 if (count($capturedRequests) === 1) {
-                    return new Response(200, [], $this->buildAgentResponseBody('agent_created'));
-                }
-                if (count($capturedRequests) === 2) {
                     return new Response(200, [], $this->buildConversationResponseBody());
                 }
                 return new Response(200, [], $imageBinary);
             });
 
         $model = $this->createModel();
-        $model->generateImageResult($this->createPrompt());
+        $model->generateImageResult($this->createPrompt('An astronaut riding a horse'));
 
-        $this->assertCount(3, $capturedRequests);
+        $this->assertCount(2, $capturedRequests);
 
-        // Check agent creation request.
-        $agentRequest = $capturedRequests[0];
-        $data = $agentRequest->getData();
+        // Check conversation request.
+        $conversationRequest = $capturedRequests[0];
+        $this->assertStringEndsWith('/conversations', $conversationRequest->getUri());
+        $data = $conversationRequest->getData();
         $this->assertIsArray($data);
+        $this->assertArrayNotHasKey('agent_id', $data);
         $this->assertSame('mistral-medium-latest', $data['model']);
         $this->assertSame([['type' => 'image_generation']], $data['tools']);
         $this->assertSame(ProviderForMistralImageGenerationModel::AGENT_INSTRUCTIONS, $data['instructions']);
+        $this->assertFalse($data['store']);
+        $this->assertSame('An astronaut riding a horse', $data['inputs']);
+        $this->assertFalse($data['stream']);
     }
 
     /**
-     * Tests that a model without an image generation model entry runs the agent on its own model ID.
+     * Tests that a model without an image generation model entry runs the conversation on its own model ID.
      */
-    public function testGenerateImageResultAgentCreationFallsBackToModelId(): void
+    public function testGenerateImageResultWithoutAgentFallsBackToModelId(): void
     {
         $this->modelMetadata = $this->createStub(ModelMetadata::class);
         $this->modelMetadata->method('getId')->willReturn('mistral-large-latest');
@@ -760,9 +726,6 @@ class ProviderForMistralImageGenerationModelTest extends TestCase
             ->willReturnCallback(function ($request) use (&$capturedRequests) {
                 $capturedRequests[] = $request;
                 if (count($capturedRequests) === 1) {
-                    return new Response(200, [], $this->buildAgentResponseBody('agent_created'));
-                }
-                if (count($capturedRequests) === 2) {
                     return new Response(200, [], $this->buildConversationResponseBody());
                 }
                 return new Response(200, [], 'fake-png');
