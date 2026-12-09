@@ -271,6 +271,38 @@ class ProviderForMistralModelMetadataDirectoryTest extends TestCase
     }
 
     /**
+     * Tests that legacy open-weights chat models sink below other chat models but stay above the tail.
+     *
+     * The chat model has an unknown family, so it shares the legacy models' family rank and
+     * sorts after them by ID. Only the legacy rule can place it first. Mistral's live model
+     * list no longer returns legacy models, so this is the only place the rule is checked.
+     */
+    public function testLegacyOpenWeightsModelsSinkBelowOtherChatModels(): void
+    {
+        $response = new Response(
+            200,
+            [],
+            (string) json_encode([
+                'data' => [
+                    ['id' => 'mathstral-7b', 'capabilities' => ['completion_chat' => true]],
+                    ['id' => 'mistral-embed', 'capabilities' => ['completion_chat' => false]],
+                    ['id' => 'open-mistral-nemo', 'capabilities' => ['completion_chat' => true]],
+                    ['id' => 'some-new-chat-model', 'capabilities' => ['completion_chat' => true]],
+                ],
+            ])
+        );
+
+        $directory = new MockProviderForMistralModelMetadataDirectory();
+        $models = $directory->exposeParseResponseToModelMetadataList($response);
+
+        $ids = array_map(static fn (ModelMetadata $m): string => $m->getId(), $models);
+
+        $this->assertSame('some-new-chat-model', $ids[0]);
+        $this->assertSame(['mathstral-7b', 'open-mistral-nemo'], array_slice($ids, 1, 2));
+        $this->assertSame('mistral-embed', $ids[3]);
+    }
+
+    /**
      * Tests that version-numbered ids sort above dated ids in the same family, highest version first.
      */
     public function testDefaultSortOrdersVersionNumberedIdsBeforeDatedIds(): void

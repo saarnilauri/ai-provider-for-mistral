@@ -150,47 +150,6 @@ class MultimodalIntegrationTest extends TestCase
         );
     }
 
-    public function testOpenWeightsModelsSinkBelowPrimaryChatModels(): void
-    {
-        $firstOpenWeightIndex = null;
-        $primaryChatModelSeen = false;
-
-        foreach ($this->models as $index => $model) {
-            $id = $model->getId();
-            $isLegacy = str_starts_with($id, 'open-') || str_starts_with($id, 'mathstral');
-            $isChat = $this->generatesText($model);
-
-            if ($isLegacy) {
-                if ($firstOpenWeightIndex === null) {
-                    $firstOpenWeightIndex = $index;
-                }
-                continue;
-            }
-
-            if ($isChat) {
-                $primaryChatModelSeen = true;
-                if ($firstOpenWeightIndex !== null) {
-                    $this->fail(sprintf(
-                        'Non-legacy chat model "%s" (index %d) appeared after legacy open-weights '
-                        . 'model at index %d — primary models should sort above legacy ones.',
-                        $id,
-                        $index,
-                        $firstOpenWeightIndex
-                    ));
-                }
-            }
-        }
-
-        if ($firstOpenWeightIndex === null) {
-            $this->markTestSkipped('No legacy open-weights models returned; nothing to verify.');
-        }
-
-        $this->assertTrue(
-            $primaryChatModelSeen,
-            'Expected at least one non-legacy chat model before the first legacy open-weights entry.'
-        );
-    }
-
     /**
      * Determines whether a model generates content from a prompt.
      *
