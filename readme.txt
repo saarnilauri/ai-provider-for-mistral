@@ -3,7 +3,7 @@ Contributors: laurisaarni
 Tags: ai, mistral, artificial-intelligence, connector
 Requires at least: 6.9
 Tested up to: 7.2
-Stable tag: 1.3.2
+Stable tag: 1.4.0
 Requires PHP: 7.4
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -87,8 +87,9 @@ Filters the Mistral model that the image generation agent runs on. Defaults to `
 
 == Changelog ==
 
-= n.e.x.t =
-* Fix image generation failing with "Creating agents is not available for this organization". Mistral has deprecated its Agents API, so images are now generated in a conversation that carries the model and the `image_generation` tool itself, without creating an agent. This also saves one request per image and no longer adds an agent to the Mistral account for every image.
+= 1.4.0 =
+* Add text embeddings with `mistral-embed` and `codestral-embed`. Use `generateEmbeddings()` or `generateEmbedding()`, and shorten `codestral-embed` vectors with `usingDimensions()`. Inputs beyond Mistral's limit of 256 per request are split across several requests and returned as one result. Needs PHP AI Client 1.4.0 or newer, which WordPress 7.2 bundles; on WordPress 7.1 the embedding models are listed without the capability.
+* Fix image generation failing with "Creating agents is not available for this organization". Mistral has deprecated its Agents API, so images are now generated in a conversation that carries the model and the `image_generation` tool itself, without creating an agent. This also saves one request per image and no longer adds an agent to the Mistral account for every image. Props @evrpress.
 
 = 1.3.2 =
 * Fix image generation failing with "Model mistral-medium-2505 is currently not in use". Mistral retired that model, so the image generation model is now `mistral-medium-image-generation`, whose agent runs on `mistral-medium-latest`. Props @saschafoerster.
