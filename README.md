@@ -155,9 +155,64 @@ file_put_contents('order-update.mp3', base64_decode($file->getBase64Data(), true
 - **Volume on long text:** Voxtral TTS 3 currently gets quieter over longer passages and jumps back up at each new segment, which Mistral has confirmed as a known limitation. For long-form narration, use `voxtral-mini-tts-2603`. When the provider picks the model, it uses `voxtral-mini-tts-latest`, which points to that model for now.
 - **Other options:** pass Mistral parameters such as `expressiveness` or `phoneme_hints` with `usingModelConfig()` custom options. Emotion and pace tags go inline in the text.
 
+### Embeddings
+
+Mistral generates [text embeddings](https://docs.mistral.ai/studio/knowledge-rag/embeddings/text_embeddings) through its `/v1/embeddings` endpoint. One vector comes back per input, in the order the inputs were given.
+
+Always name the embedding model. Vectors are only comparable with other vectors from the same model, so a stored corpus is tied to the model that produced it, and letting the library pick could quietly make new vectors incompatible with the ones already saved.
+
+```php
+use SaarniLauri\AiProviderForMistral\Provider\ProviderForMistral;
+
+$embeddings = AiClient::input([
+    'The cat sat on the mat.',
+    'Kubernetes schedules containers.',
+])
+    ->usingModel(ProviderForMistral::model('mistral-embed'))
+    ->generateEmbeddings();
+
+// 1024 floats per input, from mistral-embed.
+count($embeddings[0]->getValues());
+```
+
+`mistral-embed` returns a fixed 1024 dimensions. `codestral-embed` is tuned for source code, returns 1536 by default, and is the only Mistral model that accepts a shortened vector:
+
+```php
+$embedding = AiClient::input('function add($a, $b) { return $a + $b; }')
+    ->usingModel(ProviderForMistral::model('codestral-embed'))
+    ->usingDimensions(256)
+    ->generateEmbedding();
+```
+
+Asking `mistral-embed` for a shortened vector is an error, since it has no such feature.
+
+A shortened vector is not normalised to unit length. A 256-dimension `codestral-embed` vector comes back with a length of about 0.9, so compare shortened vectors with cosine similarity, or renormalise them before using a plain dot product.
+
+`codestral-embed` can also return quantised vectors through its `output_dtype` parameter, which accepts `float` (the default), `int8`, `uint8`, `binary` and `ubinary`. The builder has no method for it, so pass it as a custom option on the model:
+
+```php
+use WordPress\AiClient\Providers\Models\DTO\ModelConfig;
+
+$model = ProviderForMistral::model(
+    'codestral-embed',
+    ModelConfig::fromArray(['customOptions' => ['output_dtype' => 'int8']])
+);
+
+$embedding = AiClient::input('function add($a, $b) { return $a + $b; }')
+    ->usingModel($model)
+    ->usingDimensions(256)
+    ->generateEmbedding();
+```
+
+`binary` and `ubinary` pack eight dimensions into each integer, so asking for 256 dimensions returns 32 values, and `getDimensions()` reports 32: the number of values returned, not the number of dimensions requested.
+
+The endpoint takes at most 256 inputs per request. Larger inputs are split across several requests automatically and come back as one result, in input order, with the token usage summed. Two limits are left to the API to enforce, because checking them needs Mistral's tokenizer: each input may be at most 8192 tokens, and each request of up to 256 inputs at most about 64k tokens in total. Going over either fails with an error from Mistral asking you to split the input.
+
+Embeddings need PHP AI Client 1.4.0 or newer. WordPress 7.2 bundles 1.5.1, so they work there out of the box. WordPress 7.1 bundles 1.3.1, which has no embedding support at all, so on that release the embedding models are listed without the capability and text, image and speech generation carry on unaffected.
+
 ## Supported Models
 
-Available models are dynamically discovered from the Mistral API. This includes text models and, for compatible models, vision and function-calling capabilities. Image generation is supported through the `mistral-medium-image-generation` model, and text-to-speech through the Voxtral TTS models such as `voxtral-mini-tts-3-0`. See the [Mistral documentation](https://docs.mistral.ai/) for the full list of available models.
+Available models are dynamically discovered from the Mistral API. This includes text models and, for compatible models, vision and function-calling capabilities. Image generation is supported through the `mistral-medium-image-generation` model, text-to-speech through the Voxtral TTS models such as `voxtral-mini-tts-3-0`, and embeddings through `mistral-embed` and `codestral-embed`. See the [Mistral documentation](https://docs.mistral.ai/) for the full list of available models.
 
 ## Configuration
 
@@ -169,7 +224,7 @@ putenv('MISTRAL_API_KEY=your-api-key');
 
 ## External Services
 
-This plugin connects to the [Mistral AI API](https://api.mistral.ai/v1) to provide AI text generation, image generation, and text-to-speech capabilities.
+This plugin connects to the [Mistral AI API](https://api.mistral.ai/v1) to provide AI text generation, image generation, text-to-speech, and embedding capabilities.
 
 Data is sent to the Mistral API when your application code makes AI generation requests through the PHP AI Client. The data sent includes your prompts, model configuration, and API key. No data is sent automatically — requests only occur when explicitly triggered by code using the PHP AI Client SDK.
 

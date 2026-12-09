@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "83aeca537389b6604a8600bdab4365c9",
+    "content-hash": "80438315891ae130a74f41443f2542ca",
     "packages": [],
     "packages-dev": [
         {
@@ -3717,16 +3717,16 @@
         },
         {
             "name": "wordpress/php-ai-client",
-            "version": "1.3.1",
+            "version": "1.5.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/WordPress/php-ai-client.git",
-                "reference": "631704201d15ffeff7091ad3bc7156db74054956"
+                "reference": "f812546113ef3c9e887011eb95101df5ee135b6e"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/WordPress/php-ai-client/zipball/631704201d15ffeff7091ad3bc7156db74054956",
-                "reference": "631704201d15ffeff7091ad3bc7156db74054956",
+                "url": "https://api.github.com/repos/WordPress/php-ai-client/zipball/f812546113ef3c9e887011eb95101df5ee135b6e",
+                "reference": "f812546113ef3c9e887011eb95101df5ee135b6e",
                 "shasum": ""
             },
             "require": {
@@ -3752,14 +3752,14 @@
                 "slevomat/coding-standard": "^8.20",
                 "squizlabs/php_codesniffer": "^3.7 || ^4.0",
                 "symfony/dotenv": "^5.4",
-                "wordpress/anthropic-ai-provider": "^1.0",
-                "wordpress/google-ai-provider": "^1.0",
-                "wordpress/openai-ai-provider": "^1.0"
+                "wordpress/ai-provider-for-anthropic": "^1.0",
+                "wordpress/ai-provider-for-google": "^1.0",
+                "wordpress/ai-provider-for-openai": "^1.0"
             },
             "suggest": {
-                "wordpress/anthropic-ai-provider": "For Anthropic Claude model support",
-                "wordpress/google-ai-provider": "For Google Gemini model support",
-                "wordpress/openai-ai-provider": "For OpenAI GPT model support"
+                "wordpress/ai-provider-for-anthropic": "For Anthropic Claude model support",
+                "wordpress/ai-provider-for-google": "For Google Gemini model support",
+                "wordpress/ai-provider-for-openai": "For OpenAI GPT model support"
             },
             "type": "library",
             "autoload": {
@@ -3791,7 +3791,8 @@
                 "issues": "https://github.com/WordPress/php-ai-client/issues",
                 "source": "https://github.com/WordPress/php-ai-client"
             },
-            "time": "2026-03-18T15:46:43+00:00"
+            "time": "2026-10-28T20:34:49+00:00",
+            "published-time": "2026-10-28T20:36:28+00:00"
         }
     ],
     "aliases": [],
@@ -3804,9 +3805,9 @@
     "platform": {
         "php": ">=7.4"
     },
-    "platform-dev": [],
+    "platform-dev": {},
     "platform-overrides": {
         "php": "7.4"
     },
-    "plugin-api-version": "2.6.0"
+    "plugin-api-version": "2.11.0"
 }
