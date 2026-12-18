@@ -74,6 +74,9 @@
         "phpunit": "phpunit",
         "test": "@test:unit",
         "test:unit": "phpunit --testsuite unit",
-        "test:integration": "phpunit --configuration phpunit-integration.xml.dist"
+        "test:integration": [
+            "Composer\\Config::disableProcessTimeout",
+            "phpunit --configuration phpunit-integration.xml.dist"
+        ]
     }
 }
