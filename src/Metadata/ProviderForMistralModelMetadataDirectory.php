@@ -406,6 +406,7 @@ class ProviderForMistralModelMetadataDirectory extends AbstractOpenAiCompatibleM
      * @param ModelMetadata $b Second model.
      * @return int Comparison result.
      * @since 0.1.0
+     * @since n.e.x.t Keeps each variant of a numbered generation, such as Mistral 5 Flash, together.
      *
      */
     protected function modelSortCallback(ModelMetadata $a, ModelMetadata $b): int
@@ -440,7 +441,15 @@ class ProviderForMistralModelMetadataDirectory extends AbstractOpenAiCompatibleM
             return $aRank <=> $bRank;
         }
 
-        // 4. Within the same family, prefer the `-latest` alias.
+        // 4. Within a numbered generation, keep each variant together with its pinned versions,
+        //    variants in alphabetical order (`mistral-5-flash` and `mistral-5-0-flash`, then `mistral-5-nano`).
+        $aGeneration = $this->generationVariant($aId);
+        $bGeneration = $this->generationVariant($bId);
+        if ($aGeneration !== null && $bGeneration !== null && $aGeneration['variant'] !== $bGeneration['variant']) {
+            return strcmp($aGeneration['variant'], $bGeneration['variant']);
+        }
+
+        // 5. Within the same family, prefer the `-latest` alias.
         $aIsLatest = str_contains($aId, '-latest');
         $bIsLatest = str_contains($bId, '-latest');
         if ($aIsLatest && !$bIsLatest) {
@@ -450,7 +459,19 @@ class ProviderForMistralModelMetadataDirectory extends AbstractOpenAiCompatibleM
             return 1;
         }
 
-        // 5. Version-numbered ids (`mistral-large-4`) replaced the dated scheme (`mistral-large-2512`), so they
+        // 6. Within a generation variant, the unpinned id (`mistral-5-flash`) comes before pinned ones
+        //    (`mistral-5-0-flash`), and higher pins first.
+        if ($aGeneration !== null && $bGeneration !== null && $aGeneration['minor'] !== $bGeneration['minor']) {
+            if ($aGeneration['minor'] === null) {
+                return -1;
+            }
+            if ($bGeneration['minor'] === null) {
+                return 1;
+            }
+            return $bGeneration['minor'] <=> $aGeneration['minor'];
+        }
+
+        // 7. Version-numbered ids (`mistral-large-4`) replaced the dated scheme (`mistral-large-2512`), so they
         //    come before dated ids, and higher versions come first.
         $aVersion = $this->modelVersion($aId);
         $bVersion = $this->modelVersion($bId);
@@ -464,14 +485,14 @@ class ProviderForMistralModelMetadataDirectory extends AbstractOpenAiCompatibleM
             return $bVersion <=> $aVersion;
         }
 
-        // 6. Newer dated variants before older ones.
+        // 8. Newer dated variants before older ones.
         $aDate = $this->modelDateStamp($aId);
         $bDate = $this->modelDateStamp($bId);
         if ($aDate !== $bDate) {
             return $bDate <=> $aDate;
         }
 
-        // 7. Fallback: deterministic alphabetical.
+        // 9. Fallback: deterministic alphabetical.
         return strcmp($aId, $bId);
     }
 
@@ -504,6 +525,7 @@ class ProviderForMistralModelMetadataDirectory extends AbstractOpenAiCompatibleM
      * Returns a family rank for a model id; lower ranks surface earlier.
      *
      * @since 1.2.0
+     * @since n.e.x.t Ranks the Mistral 5 family.
      *
      * @param string $id Model id.
      * @return int Rank integer; 200 for unknown families.
@@ -512,6 +534,11 @@ class ProviderForMistralModelMetadataDirectory extends AbstractOpenAiCompatibleM
     {
         if (str_starts_with($id, 'mistral-large')) {
             return 10;
+        }
+        if (str_starts_with($id, 'mistral-5-')) {
+            // Mistral 5 (Flash, Nano) is newer than Large, but launched in preview, so it
+            // ranks just below the stable flagship rather than becoming the default pick.
+            return 15;
         }
         if (str_starts_with($id, 'mistral-medium')) {
             return 20;
@@ -577,6 +604,31 @@ class ProviderForMistralModelMetadataDirectory extends AbstractOpenAiCompatibleM
             (int) $matches[1],
             (int) ($matches[2] ?? 0),
             (int) ($matches[3] ?? 0),
+        ];
+    }
+
+    /**
+     * Extracts the variant and pinned minor version from a numbered-generation model id.
+     *
+     * Mistral 5 names its models by generation and then variant, with an optional pinned
+     * minor version in between: `mistral-5-flash` and `mistral-5-0-flash` are both Flash.
+     * A `-latest` or YYMM suffix is left out of the variant, so those ids join the same group.
+     *
+     * @since n.e.x.t
+     *
+     * @param string $id Model id.
+     * @return array{variant: string, minor: int|null}|null The variant and pinned minor version,
+     *                                                       or null if the id is not of this form.
+     */
+    private function generationVariant(string $id): ?array
+    {
+        if (!preg_match('/^mistral-\d{1,2}(?:-(\d{1,2}))?-([a-z][a-z0-9-]*?)(?:-latest|-\d{4})?$/', $id, $matches)) {
+            return null;
+        }
+
+        return [
+            'variant' => $matches[2],
+            'minor'   => $matches[1] !== '' ? (int) $matches[1] : null,
         ];
     }
 
