@@ -93,6 +93,11 @@ Filters the Mistral model that the image generation agent runs on. Defaults to `
 
 == Changelog ==
 
+= n.e.x.t =
+* Add regional inference. Define `AI_PROVIDER_FOR_MISTRAL_REGION` as `'eu'` or `'us'` to send requests to Mistral's EU or US endpoint, which keeps inference in that region. Any other value is an error rather than a fall back to the global endpoint. Image generation is not available on the regional endpoints, and they need a paid Mistral API plan.
+* Fix the model list showing the same name many times, such as `mistral-medium-latest` once for each of its aliases. Mistral gives every alias of a model the same name, so models that share a name are now shown by their ID.
+* Sort the Mistral 5 Flash and Nano models just below Mistral Large, each variant together with its pinned versions. They used to sort below every other chat model.
+
 = 1.4.0 =
 * Add text embeddings with `mistral-embed` and `codestral-embed`. Use `generateEmbeddings()` or `generateEmbedding()`, and shorten `codestral-embed` vectors with `usingDimensions()`. Inputs beyond Mistral's limit of 256 per request are split across several requests and returned as one result. Needs PHP AI Client 1.4.0 or newer, which WordPress 7.2 bundles; on WordPress 7.1 the embedding models are listed without the capability.
 * Fix image generation failing with "Creating agents is not available for this organization". Mistral has deprecated its Agents API, so images are now generated in a conversation that carries the model and the `image_generation` tool itself, without creating an agent. This also saves one request per image and no longer adds an agent to the Mistral account for every image. Props @evrpress.
