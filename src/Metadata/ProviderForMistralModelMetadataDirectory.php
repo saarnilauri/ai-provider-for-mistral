@@ -202,6 +202,7 @@ class ProviderForMistralModelMetadataDirectory extends AbstractOpenAiCompatibleM
      * {@inheritDoc}
      *
      * @since 0.1.0
+     * @since n.e.x.t Names a model by its ID when another model in the response has the same name.
      */
     protected function parseResponseToModelMetadataList(Response $response): array
     {
@@ -288,16 +289,19 @@ class ProviderForMistralModelMetadataDirectory extends AbstractOpenAiCompatibleM
         ];
 
         /** @var list<ModelData> $modelsData */
+        $nameCounts = self::countModelNames($modelsData);
+
         $models = array_values(
             array_map(
                 static function (array $modelData) use (
                     $textOnlyOptions,
                     $visionOptions,
                     $audioOptions,
-                    $speechOptions
+                    $speechOptions,
+                    $nameCounts
                 ): ModelMetadata {
                     $modelId = $modelData['id'];
-                    $modelName = $modelData['name'] ?? $modelId;
+                    $modelName = self::modelDisplayName($modelData, $nameCounts);
 
                     $capabilityData = $modelData['capabilities'] ?? [];
 
@@ -393,6 +397,53 @@ class ProviderForMistralModelMetadataDirectory extends AbstractOpenAiCompatibleM
         usort($models, $sortCallback);
 
         return $models;
+    }
+
+    /**
+     * Counts how many models in the models API response carry each name.
+     *
+     * @since n.e.x.t
+     *
+     * @param list<ModelData> $modelsData The models from the models API response.
+     * @return array<string, int> Number of models per name.
+     */
+    private static function countModelNames(array $modelsData): array
+    {
+        $nameCounts = [];
+        foreach ($modelsData as $modelData) {
+            $name = (string) ($modelData['name'] ?? '');
+            if ($name === '') {
+                continue;
+            }
+            $nameCounts[$name] = ($nameCounts[$name] ?? 0) + 1;
+        }
+
+        return $nameCounts;
+    }
+
+    /**
+     * Returns the name to show for a model.
+     *
+     * The models API lists each alias of a model as an entry of its own, and every entry
+     * in such a group carries the same name: `mistral-medium-3.5`, `magistral-medium-latest`
+     * and `mistral-medium-2604` are all named `mistral-medium-latest`. A name that several
+     * entries share cannot tell them apart in a model list, so those entries are named by
+     * their ID, which is what a request sends anyway. A name only one entry has is kept.
+     *
+     * @since n.e.x.t
+     *
+     * @param ModelData          $modelData  The model from the models API response.
+     * @param array<string, int> $nameCounts Number of models per name, from {@see countModelNames()}.
+     * @return string The model's display name.
+     */
+    private static function modelDisplayName(array $modelData, array $nameCounts): string
+    {
+        $name = (string) ($modelData['name'] ?? '');
+        if ($name === '' || ($nameCounts[$name] ?? 0) > 1) {
+            return $modelData['id'];
+        }
+
+        return $name;
     }
 
     /**
