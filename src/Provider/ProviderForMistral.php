@@ -37,7 +37,7 @@ class ProviderForMistral extends AbstractApiProvider
      *
      * @var string
      */
-    public const VERSION = '1.4.0';
+    public const VERSION = '1.4.1';
 
     /**
      * The AI client version that introduced embedding generation.
@@ -68,7 +68,7 @@ class ProviderForMistral extends AbstractApiProvider
     /**
      * The regions with an inference endpoint of their own, as `AI_PROVIDER_FOR_MISTRAL_REGION` names them.
      *
-     * @since n.e.x.t
+     * @since 1.4.1
      *
      * @var list<string>
      */
@@ -77,7 +77,7 @@ class ProviderForMistral extends AbstractApiProvider
     /**
      * Returns the region requests are sent to, from the `AI_PROVIDER_FOR_MISTRAL_REGION` constant.
      *
-     * @since n.e.x.t
+     * @since 1.4.1
      *
      * @return string|null The region, or null for the global endpoint.
      * @throws RuntimeException If the constant names a region Mistral has no endpoint for.
@@ -99,7 +99,7 @@ class ProviderForMistral extends AbstractApiProvider
      * which makes no promise of where inference runs: a site that asks for EU inference
      * must not end up sending its requests elsewhere because of a typo.
      *
-     * @since n.e.x.t
+     * @since 1.4.1
      *
      * @param mixed $value The setting.
      * @return string|null The region, or null for the global endpoint.
@@ -134,7 +134,7 @@ class ProviderForMistral extends AbstractApiProvider
      * Image generation runs the `image_generation` tool through the Conversations API,
      * which the regional endpoints do not serve.
      *
-     * @since n.e.x.t
+     * @since 1.4.1
      *
      * @return bool True if image generation is available.
      */
@@ -150,7 +150,7 @@ class ProviderForMistral extends AbstractApiProvider
      * which case requests go to that region's endpoint and inference runs there.
      *
      * @since 0.1.0
-     * @since n.e.x.t Sends requests to the regional endpoint `AI_PROVIDER_FOR_MISTRAL_REGION` names.
+     * @since 1.4.1 Sends requests to the regional endpoint `AI_PROVIDER_FOR_MISTRAL_REGION` names.
      */
     protected static function baseUrl(): string
     {

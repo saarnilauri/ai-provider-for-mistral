@@ -3,7 +3,7 @@ Contributors: laurisaarni
 Tags: ai, mistral, artificial-intelligence, connector
 Requires at least: 6.9
 Tested up to: 7.2
-Stable tag: 1.4.0
+Stable tag: 1.4.1
 Requires PHP: 7.4
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -93,7 +93,7 @@ Filters the Mistral model that the image generation agent runs on. Defaults to `
 
 == Changelog ==
 
-= n.e.x.t =
+= 1.4.1 =
 * Add regional inference. Define `AI_PROVIDER_FOR_MISTRAL_REGION` as `'eu'` or `'us'` to send requests to Mistral's EU or US endpoint, which keeps inference in that region. Any other value is an error rather than a fall back to the global endpoint. Image generation is not available on the regional endpoints, and they need a paid Mistral API plan.
 * Fix the model list showing the same name many times, such as `mistral-medium-latest` once for each of its aliases. Mistral gives every alias of a model the same name, so models that share a name are now shown by their ID.
 * Sort the Mistral 5 Flash and Nano models just below Mistral Large, each variant together with its pinned versions. They used to sort below every other chat model.
