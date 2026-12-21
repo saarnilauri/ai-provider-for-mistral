@@ -395,6 +395,54 @@ class ProviderForMistralModelMetadataDirectoryTest extends TestCase
     }
 
     /**
+     * Tests that models sharing a name are named by their ID, and that a unique name is kept.
+     *
+     * The models API gives every alias of a model an entry of its own, all with the name of
+     * the group, so the name alone listed `mistral-medium-latest` once per alias.
+     */
+    public function testModelsSharingANameAreNamedByTheirId(): void
+    {
+        $chat = ['completion_chat' => true];
+        $response = new Response(
+            200,
+            [],
+            (string) json_encode([
+                'data' => [
+                    ['id' => 'mistral-medium-latest', 'name' => 'mistral-medium-latest', 'capabilities' => $chat],
+                    ['id' => 'mistral-medium-3.5', 'name' => 'mistral-medium-latest', 'capabilities' => $chat],
+                    ['id' => 'magistral-medium-latest', 'name' => 'mistral-medium-latest', 'capabilities' => $chat],
+                    ['id' => 'voxtral-small-2507', 'name' => 'Voxtral Small Transcribe', 'capabilities' => $chat],
+                    ['id' => 'voxtral-small-latest', 'name' => 'Voxtral Small Transcribe', 'capabilities' => $chat],
+                    ['id' => 'mistral-large-latest', 'name' => 'Mistral Large', 'capabilities' => $chat],
+                    ['id' => 'mistral-small-latest', 'name' => '', 'capabilities' => $chat],
+                    ['id' => 'ministral-8b-latest', 'capabilities' => $chat],
+                ],
+            ])
+        );
+
+        $directory = new MockProviderForMistralModelMetadataDirectory();
+        $models = $directory->exposeParseResponseToModelMetadataList($response);
+
+        $names = [];
+        foreach ($models as $model) {
+            $names[$model->getId()] = $model->getName();
+        }
+        ksort($names);
+
+        $expected = [
+            'magistral-medium-latest' => 'magistral-medium-latest',
+            'ministral-8b-latest' => 'ministral-8b-latest',
+            'mistral-large-latest' => 'Mistral Large',
+            'mistral-medium-3.5' => 'mistral-medium-3.5',
+            'mistral-medium-latest' => 'mistral-medium-latest',
+            'mistral-small-latest' => 'mistral-small-latest',
+            'voxtral-small-2507' => 'voxtral-small-2507',
+            'voxtral-small-latest' => 'voxtral-small-latest',
+        ];
+        $this->assertSame($expected, $names);
+    }
+
+    /**
      * Tests that every chat model advertises a text+document input modality.
      */
     public function testDocumentInputModalityOnChatModels(): void
