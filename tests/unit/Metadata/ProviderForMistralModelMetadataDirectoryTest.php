@@ -349,6 +349,52 @@ class ProviderForMistralModelMetadataDirectoryTest extends TestCase
     }
 
     /**
+     * Tests that the Mistral 5 family sorts between Mistral Large and Mistral Medium, each variant together.
+     *
+     * Without its own rank the family falls to the unknown-family rank and sorts below
+     * every other chat model. Without the variant grouping the pinned `-0-` ids sort
+     * alphabetically ahead of both variants and split Flash from its pinned id.
+     */
+    public function testMistral5ModelsSortBetweenLargeAndMedium(): void
+    {
+        $response = new Response(
+            200,
+            [],
+            (string) json_encode([
+                'data' => [
+                    ['id' => 'ministral-8b-latest', 'capabilities' => ['completion_chat' => true]],
+                    ['id' => 'mistral-5-0-nano', 'capabilities' => ['completion_chat' => true]],
+                    ['id' => 'mistral-5-nano', 'capabilities' => ['completion_chat' => true]],
+                    ['id' => 'mistral-5-0-flash', 'capabilities' => ['completion_chat' => true]],
+                    ['id' => 'mistral-5-flash', 'capabilities' => ['completion_chat' => true]],
+                    ['id' => 'mistral-large-latest', 'capabilities' => ['completion_chat' => true]],
+                    ['id' => 'mistral-medium-latest', 'capabilities' => ['completion_chat' => true]],
+                    ['id' => 'voxtral-small-latest', 'capabilities' => ['completion_chat' => true]],
+                ],
+            ])
+        );
+
+        $directory = new MockProviderForMistralModelMetadataDirectory();
+        $models = $directory->exposeParseResponseToModelMetadataList($response);
+
+        $ids = array_map(static fn (ModelMetadata $m): string => $m->getId(), $models);
+
+        $this->assertSame(
+            [
+                'mistral-large-latest',
+                'mistral-5-flash',
+                'mistral-5-0-flash',
+                'mistral-5-nano',
+                'mistral-5-0-nano',
+                'mistral-medium-latest',
+                'ministral-8b-latest',
+                'voxtral-small-latest',
+            ],
+            $ids
+        );
+    }
+
+    /**
      * Tests that every chat model advertises a text+document input modality.
      */
     public function testDocumentInputModalityOnChatModels(): void
