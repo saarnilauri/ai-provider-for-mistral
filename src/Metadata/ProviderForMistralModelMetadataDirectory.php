@@ -86,7 +86,7 @@ class ProviderForMistralModelMetadataDirectory extends AbstractOpenAiCompatibleM
      *
      * @since 0.4.0
      * @since 1.3.2 Adds the entries of {@see IMAGE_GENERATION_MODELS}.
-     * @since n.e.x.t Leaves the entries of {@see IMAGE_GENERATION_MODELS} out on a regional endpoint.
+     * @since 1.4.1 Leaves the entries of {@see IMAGE_GENERATION_MODELS} out on a regional endpoint.
      */
     protected function sendListModelsRequest(): array
     {
@@ -184,7 +184,7 @@ class ProviderForMistralModelMetadataDirectory extends AbstractOpenAiCompatibleM
      * Adds the region too, as each regional endpoint lists only the models hosted there.
      *
      * @since 1.3.2
-     * @since n.e.x.t Adds the region of a regional endpoint.
+     * @since 1.4.1 Adds the region of a regional endpoint.
      */
     protected function getBaseCacheKey(): string
     {
@@ -217,7 +217,7 @@ class ProviderForMistralModelMetadataDirectory extends AbstractOpenAiCompatibleM
      * {@inheritDoc}
      *
      * @since 0.1.0
-     * @since n.e.x.t Names a model by its ID when another model in the response has the same name.
+     * @since 1.4.1 Names a model by its ID when another model in the response has the same name.
      */
     protected function parseResponseToModelMetadataList(Response $response): array
     {
@@ -417,7 +417,7 @@ class ProviderForMistralModelMetadataDirectory extends AbstractOpenAiCompatibleM
     /**
      * Counts how many models in the models API response carry each name.
      *
-     * @since n.e.x.t
+     * @since 1.4.1
      *
      * @param list<ModelData> $modelsData The models from the models API response.
      * @return array<string, int> Number of models per name.
@@ -445,7 +445,7 @@ class ProviderForMistralModelMetadataDirectory extends AbstractOpenAiCompatibleM
      * entries share cannot tell them apart in a model list, so those entries are named by
      * their ID, which is what a request sends anyway. A name only one entry has is kept.
      *
-     * @since n.e.x.t
+     * @since 1.4.1
      *
      * @param ModelData          $modelData  The model from the models API response.
      * @param array<string, int> $nameCounts Number of models per name, from {@see countModelNames()}.
@@ -472,7 +472,7 @@ class ProviderForMistralModelMetadataDirectory extends AbstractOpenAiCompatibleM
      * @param ModelMetadata $b Second model.
      * @return int Comparison result.
      * @since 0.1.0
-     * @since n.e.x.t Keeps each variant of a numbered generation, such as Mistral 5 Flash, together.
+     * @since 1.4.1 Keeps each variant of a numbered generation, such as Mistral 5 Flash, together.
      *
      */
     protected function modelSortCallback(ModelMetadata $a, ModelMetadata $b): int
@@ -591,7 +591,7 @@ class ProviderForMistralModelMetadataDirectory extends AbstractOpenAiCompatibleM
      * Returns a family rank for a model id; lower ranks surface earlier.
      *
      * @since 1.2.0
-     * @since n.e.x.t Ranks the Mistral 5 family.
+     * @since 1.4.1 Ranks the Mistral 5 family.
      *
      * @param string $id Model id.
      * @return int Rank integer; 200 for unknown families.
@@ -680,7 +680,7 @@ class ProviderForMistralModelMetadataDirectory extends AbstractOpenAiCompatibleM
      * minor version in between: `mistral-5-flash` and `mistral-5-0-flash` are both Flash.
      * A `-latest` or YYMM suffix is left out of the variant, so those ids join the same group.
      *
-     * @since n.e.x.t
+     * @since 1.4.1
      *
      * @param string $id Model id.
      * @return array{variant: string, minor: int|null}|null The variant and pinned minor version,
