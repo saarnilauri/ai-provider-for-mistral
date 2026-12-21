@@ -222,9 +222,29 @@ The provider uses the `MISTRAL_API_KEY` environment variable for authentication.
 putenv('MISTRAL_API_KEY=your-api-key');
 ```
 
+### Regional Inference (EU or US)
+
+By default requests go to Mistral's global endpoint, `https://api.mistral.ai/v1`, which makes no promise about where inference runs. To keep inference in the EU or the US, define `AI_PROVIDER_FOR_MISTRAL_REGION`, for example in `wp-config.php`:
+
+```php
+define('AI_PROVIDER_FOR_MISTRAL_REGION', 'eu'); // https://api.eu.mistral.ai/v1
+// or
+define('AI_PROVIDER_FOR_MISTRAL_REGION', 'us'); // https://api.us.mistral.ai/v1
+```
+
+The same API key works on the regional endpoints. Leaving the constant out, or setting it to `''` or `'global'`, keeps the global endpoint. Any other value is an error: requests fail instead of going to the global endpoint, so a typo cannot send them out of the region.
+
+Things to know before you switch, from [Mistral's regional inference documentation](https://docs.mistral.ai/studio-api/regional-inference):
+
+- **Image generation is not available.** It uses the Conversations API, which the regional endpoints do not serve, so `mistral-medium-image-generation` is not listed. Text generation, function calling, embeddings and text-to-speech work.
+- **Only models hosted in the region are listed.** The model list is cached per region, so switching regions fetches it again.
+- **It needs a paid API plan.** On a key without one, the regional endpoints list models but answer generation requests with HTTP 402, `You need a subscription to access this API.`, even where the global endpoint works.
+- **Regional inference costs more:** Mistral bills it at 1.1 × the list price.
+- **Only inference is regional.** Your account, API keys, billing and usage analytics may still be handled outside the region.
+
 ## External Services
 
-This plugin connects to the [Mistral AI API](https://api.mistral.ai/v1) to provide AI text generation, image generation, text-to-speech, and embedding capabilities.
+This plugin connects to the [Mistral AI API](https://api.mistral.ai/v1) to provide AI text generation, image generation, text-to-speech, and embedding capabilities. With `AI_PROVIDER_FOR_MISTRAL_REGION` set, it connects to the regional endpoint instead, `https://api.eu.mistral.ai/v1` or `https://api.us.mistral.ai/v1`.
 
 Data is sent to the Mistral API when your application code makes AI generation requests through the PHP AI Client. The data sent includes your prompts, model configuration, and API key. No data is sent automatically — requests only occur when explicitly triggered by code using the PHP AI Client SDK.
 
