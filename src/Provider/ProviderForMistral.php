@@ -66,13 +66,100 @@ class ProviderForMistral extends AbstractApiProvider
     }
 
     /**
+     * The regions with an inference endpoint of their own, as `AI_PROVIDER_FOR_MISTRAL_REGION` names them.
+     *
+     * @since n.e.x.t
+     *
+     * @var list<string>
+     */
+    public const REGIONS = ['eu', 'us'];
+
+    /**
+     * Returns the region requests are sent to, from the `AI_PROVIDER_FOR_MISTRAL_REGION` constant.
+     *
+     * @since n.e.x.t
+     *
+     * @return string|null The region, or null for the global endpoint.
+     * @throws RuntimeException If the constant names a region Mistral has no endpoint for.
+     */
+    public static function region(): ?string
+    {
+        if (!defined('AI_PROVIDER_FOR_MISTRAL_REGION')) {
+            return null;
+        }
+
+        return self::parseRegion(constant('AI_PROVIDER_FOR_MISTRAL_REGION'));
+    }
+
+    /**
+     * Reads a region setting.
+     *
+     * An empty value and `global` mean the global endpoint. Anything else that is not a
+     * region in {@see REGIONS} is an error rather than a fall back to the global endpoint,
+     * which makes no promise of where inference runs: a site that asks for EU inference
+     * must not end up sending its requests elsewhere because of a typo.
+     *
+     * @since n.e.x.t
+     *
+     * @param mixed $value The setting.
+     * @return string|null The region, or null for the global endpoint.
+     * @throws RuntimeException If the value names a region Mistral has no endpoint for.
+     */
+    public static function parseRegion($value): ?string
+    {
+        if ($value === null || $value === false) {
+            return null;
+        }
+
+        $region = is_string($value) ? strtolower(trim($value)) : null;
+        if ($region === '' || $region === 'global') {
+            return null;
+        }
+
+        if ($region === null || !in_array($region, self::REGIONS, true)) {
+            // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
+            throw new RuntimeException(sprintf(
+                'AI_PROVIDER_FOR_MISTRAL_REGION must be one of "%s", or empty for the global endpoint. Got: %s',
+                implode('", "', self::REGIONS),
+                var_export($value, true) // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_var_export
+            ));
+        }
+
+        return $region;
+    }
+
+    /**
+     * Determines whether images can be generated through the endpoint in use.
+     *
+     * Image generation runs the `image_generation` tool through the Conversations API,
+     * which the regional endpoints do not serve.
+     *
+     * @since n.e.x.t
+     *
+     * @return bool True if image generation is available.
+     */
+    public static function supportsImageGeneration(): bool
+    {
+        return self::region() === null;
+    }
+
+    /**
      * {@inheritDoc}
      *
+     * The global endpoint unless `AI_PROVIDER_FOR_MISTRAL_REGION` names a region, in
+     * which case requests go to that region's endpoint and inference runs there.
+     *
      * @since 0.1.0
+     * @since n.e.x.t Sends requests to the regional endpoint `AI_PROVIDER_FOR_MISTRAL_REGION` names.
      */
     protected static function baseUrl(): string
     {
-        return 'https://api.mistral.ai/v1';
+        $region = self::region();
+        if ($region === null) {
+            return 'https://api.mistral.ai/v1';
+        }
+
+        return "https://api.{$region}.mistral.ai/v1";
     }
 
     /**

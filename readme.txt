@@ -50,6 +50,12 @@ Visit the [Mistral Console](https://console.mistral.ai/) to create an account an
 
 No, this plugin requires the PHP AI Client plugin to be installed and activated. It provides the Mistral-specific implementation that the PHP AI Client uses.
 
+= Can I keep inference in the EU? =
+
+Yes. Add `define( 'AI_PROVIDER_FOR_MISTRAL_REGION', 'eu' );` to `wp-config.php` and requests go to Mistral's EU endpoint, https://api.eu.mistral.ai/v1. Use `'us'` for the US endpoint. The same API key works. Without the constant, requests go to the global endpoint, which makes no promise about where inference runs. Any other value is an error, so a typo cannot send requests out of the region.
+
+Regional endpoints need a paid API plan: on a key without one they answer generation requests with "You need a subscription to access this API." On a regional endpoint image generation is not available, only models hosted in the region are listed, and Mistral bills regional inference at 1.1 times the list price. Only inference is regional: account data, billing and usage analytics may still be handled elsewhere. See https://docs.mistral.ai/studio-api/regional-inference.
+
 == For Developers ==
 
 = Filters =
@@ -166,7 +172,7 @@ Improve package / plugin distribution
 
 == External services ==
 
-This plugin connects to the Mistral AI API (https://api.mistral.ai/v1) to provide AI text generation, image generation, and text-to-speech capabilities.
+This plugin connects to the Mistral AI API (https://api.mistral.ai/v1) to provide AI text generation, image generation, and text-to-speech capabilities. With `AI_PROVIDER_FOR_MISTRAL_REGION` set, it connects to the regional endpoint instead, https://api.eu.mistral.ai/v1 or https://api.us.mistral.ai/v1.
 
 Data is sent to the Mistral API when your application code makes AI generation requests through the PHP AI Client. The data sent includes your prompts, model configuration, and API key. No data is sent automatically — requests only occur when explicitly triggered by code using the PHP AI Client SDK.
 

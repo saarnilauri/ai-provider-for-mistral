@@ -81,14 +81,20 @@ class ProviderForMistralModelMetadataDirectory extends AbstractOpenAiCompatibleM
      * Extends the base implementation to add the {@see IMAGE_GENERATION_MODELS} entries,
      * as the Mistral models API does not list image generation models. Re-sorts the
      * resulting map after the merge so the added entries land in the correct position
-     * relative to their peers.
+     * relative to their peers. A regional endpoint cannot generate images, so there the
+     * entries are left out and model resolution does not settle on a model that would fail.
      *
      * @since 0.4.0
      * @since 1.3.2 Adds the entries of {@see IMAGE_GENERATION_MODELS}.
+     * @since n.e.x.t Leaves the entries of {@see IMAGE_GENERATION_MODELS} out on a regional endpoint.
      */
     protected function sendListModelsRequest(): array
     {
         $modelsMap = parent::sendListModelsRequest();
+
+        if (!ProviderForMistral::supportsImageGeneration()) {
+            return $modelsMap;
+        }
 
         $imageOptions = [
             new SupportedOption(OptionEnum::inputModalities(), [[ModalityEnum::text()]]),
@@ -175,12 +181,21 @@ class ProviderForMistralModelMetadataDirectory extends AbstractOpenAiCompatibleM
      *
      * Adds the plugin version, so that after a plugin update the model list is not served
      * from a cache filled by the previous version, for example one listing a retired model.
+     * Adds the region too, as each regional endpoint lists only the models hosted there.
      *
      * @since 1.3.2
+     * @since n.e.x.t Adds the region of a regional endpoint.
      */
     protected function getBaseCacheKey(): string
     {
-        return parent::getBaseCacheKey() . '_' . ProviderForMistral::VERSION;
+        $cacheKey = parent::getBaseCacheKey() . '_' . ProviderForMistral::VERSION;
+
+        $region = ProviderForMistral::region();
+        if ($region !== null) {
+            $cacheKey .= '_' . $region;
+        }
+
+        return $cacheKey;
     }
 
     /**

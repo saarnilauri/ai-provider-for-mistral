@@ -675,6 +675,46 @@ class ProviderForMistralModelMetadataDirectoryTest extends TestCase
     }
 
     /**
+     * Tests that a regional endpoint lists no image generation model and caches its list apart.
+     *
+     * The regional endpoints do not serve the Conversations API that image generation uses.
+     *
+     * @runInSeparateProcess
+     * @preserveGlobalState disabled
+     */
+    public function testRegionalEndpointListsNoImageGenerationModel(): void
+    {
+        define('AI_PROVIDER_FOR_MISTRAL_REGION', 'eu');
+
+        $response = new Response(
+            200,
+            [],
+            (string) json_encode([
+                'data' => [
+                    ['id' => 'mistral-medium-latest', 'capabilities' => ['completion_chat' => true]],
+                ],
+            ])
+        );
+
+        $requestAuthentication = $this->createStub(RequestAuthenticationInterface::class);
+        $requestAuthentication->method('authenticateRequest')->willReturnArgument(0);
+        $httpTransporter = $this->createMock(HttpTransporterInterface::class);
+        $httpTransporter->expects($this->once())
+            ->method('send')
+            ->with($this->callback(
+                static fn ($request): bool => $request->getUri() === 'https://api.eu.mistral.ai/v1/models'
+            ))
+            ->willReturn($response);
+
+        $directory = new MockProviderForMistralModelMetadataDirectory();
+        $directory->setRequestAuthentication($requestAuthentication);
+        $directory->setHttpTransporter($httpTransporter);
+
+        $this->assertSame(['mistral-medium-latest'], array_keys($directory->exposeSendListModelsRequest()));
+        $this->assertStringEndsWith('_' . ProviderForMistral::VERSION . '_eu', $directory->exposeGetBaseCacheKey());
+    }
+
+    /**
      * Tests that the model list cache key includes the plugin version, so a plugin update
      * does not keep serving a model list cached by the previous version.
      */

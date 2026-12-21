@@ -118,4 +118,88 @@ class ProviderForMistralTest extends TestCase
             ProviderForMistral::metadata()
         );
     }
+
+    /**
+     * Tests that requests go to the global endpoint when no region is set.
+     */
+    public function testGlobalEndpointWithoutRegion(): void
+    {
+        $this->assertNull(ProviderForMistral::region());
+        $this->assertSame('https://api.mistral.ai/v1/models', ProviderForMistral::url('models'));
+        $this->assertTrue(ProviderForMistral::supportsImageGeneration());
+    }
+
+    /**
+     * Tests that the region constant sends requests to the regional endpoint.
+     *
+     * @runInSeparateProcess
+     * @preserveGlobalState disabled
+     */
+    public function testRegionConstantSelectsRegionalEndpoint(): void
+    {
+        define('AI_PROVIDER_FOR_MISTRAL_REGION', ' EU ');
+
+        $this->assertSame('eu', ProviderForMistral::region());
+        $this->assertSame('https://api.eu.mistral.ai/v1/chat/completions', ProviderForMistral::url('chat/completions'));
+        $this->assertFalse(ProviderForMistral::supportsImageGeneration());
+    }
+
+    /**
+     * Tests that a region is read case-insensitively and that an empty value or `global` means the global endpoint.
+     *
+     * @dataProvider provideRegionSettings
+     *
+     * @param mixed       $value    The setting.
+     * @param string|null $expected The region it names.
+     */
+    public function testParseRegion($value, ?string $expected): void
+    {
+        $this->assertSame($expected, ProviderForMistral::parseRegion($value));
+    }
+
+    /**
+     * @return array<string, array{mixed, string|null}>
+     */
+    public function provideRegionSettings(): array
+    {
+        return [
+            'eu'        => ['eu', 'eu'],
+            'us'        => ['us', 'us'],
+            'uppercase' => ['EU', 'eu'],
+            'padded'    => [' us ', 'us'],
+            'empty'     => ['', null],
+            'global'    => ['global', null],
+            'null'      => [null, null],
+            'false'     => [false, null],
+        ];
+    }
+
+    /**
+     * Tests that an unknown region is an error rather than a fall back to the global endpoint.
+     *
+     * @dataProvider provideInvalidRegionSettings
+     *
+     * @param mixed $value The setting.
+     */
+    public function testParseRegionRejectsUnknownRegion($value): void
+    {
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('AI_PROVIDER_FOR_MISTRAL_REGION');
+
+        ProviderForMistral::parseRegion($value);
+    }
+
+    /**
+     * @return array<string, array{mixed}>
+     */
+    public function provideInvalidRegionSettings(): array
+    {
+        return [
+            'typo'     => ['ue'],
+            'hostname' => ['api.eu.mistral.ai'],
+            'country'  => ['fr'],
+            'true'     => [true],
+            'number'   => [1],
+        ];
+    }
 }
